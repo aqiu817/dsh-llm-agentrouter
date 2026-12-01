@@ -38,14 +38,15 @@
 | 模型 ID | 名称 | 上下文窗口 | 最大输出 | 输入模态 | 推理强度（档位） | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `gpt-6.2-sol` | GPT 6.2 Sol | 400,000 | 128,000 | text / image | off / low / medium / high / xhigh / max | 档位对齐厂商目录（不提供 `minimal`）；上下文按运营方要求压到 400k |
+| `deepseek-v4.1-flash` | DeepSeek V4.1 Flash | 1,000,000 | 384,000 | text / image | off / low / high / max | 旧 `deepseek-v4-flash` 的后继；这次在 `/v1/responses` 上同样可用，无需旧版的 DeepSeek 思考协议声明 |
 
-> `off` 送出 `reasoning.effort: "none"`，**不留空**。Responses 下把档位映射为 `null` 等于完全不发 `reasoning` 对象，中转站便让模型照常思考——上一代模型 `gpt-5.6-sol` 实测省略该字段返回 25 个 reasoning token，显式 `none` 返回 0 个；同家族沿用。
+> `off` 送出 `reasoning.effort: "none"`，**不留空**。Responses 下把档位映射为 `null` 等于完全不发 `reasoning` 对象，中转站便让模型照常思考——上一代模型 `gpt-5.6-sol` 实测省略该字段返回 25 个 reasoning token，显式 `none` 返回 0 个；同家族沿用。（`deepseek-v4.1-flash` 上实测省略与 `none` 都返回 0 reasoning token，显式声明只是统一惯例。）
 
-> 容量与模态来自 [models.dev](https://models.dev) 的 `openai/gpt-6.2-sol` 条目（1,050,000 / 128,000，text / image / PDF 输入），harness 只认 `text` 与 `image`，所以 `defaultInput` 声明这两种；上下文窗口按运营方要求实际声明为 400,000。中转站自己的 `/v1/models` 不携带任何元数据。
+> 容量与模态来自 [models.dev](https://models.dev)：`gpt-6.2-sol` 取 `openai/gpt-6.2-sol` 条目（1,050,000 / 128,000，text / image / PDF 输入），`deepseek-v4.1-flash` 取 `deepseek/deepseek-v4.1-flash` 条目（1,000,000 / 384,000）；harness 只认 `text` 与 `image`，所以 `defaultInput` 声明这两种。`gpt-6.2-sol` 的上下文窗口按运营方要求实际声明为 400,000。中转站自己的 `/v1/models` 不携带任何元数据。
 
-> 2026-11 的目录更替是一次整体替换：`gpt-5.6-sol`、`gpt-6-astra`、`gpt-6.1-sol` 已从中转站的 `/v1/models` 全部移除（并非渠道轮换的暂时 503），本版本随之只声明当前在目录中的 `gpt-6.2-sol`。被移除模型的声明保留在 `cordis.patch.yml` 的 git 历史里。
+> 2026-11 的目录更替是一次整体替换：`gpt-5.6-sol`、`gpt-6-astra`、`gpt-6.1-sol` 已从中转站的 `/v1/models` 全部移除；2026-12 起新增 `deepseek-v4.1-flash`（旧 `deepseek-v4-flash` 的后继，旧模型及其 DeepSeek 思考协议声明保留在 `cordis.patch.yml` 的 git 历史里）。
 
-> 所有模型均走 **`/v1/responses`（OpenAI Responses API）**，不是 `/v1/chat/completions`。中转站对这些模型直接拒绝 chat 接口：`模型 gpt-5.6-sol 不支持 /v1/chat/completions 接口，请改用 /v1/responses`。`maxTokens` 上限来自中转站返回值约束。
+> 所有模型均走 **`/v1/responses`（OpenAI Responses API）**，不是 `/v1/chat/completions`。中转站对 GPT 模型直接拒绝 chat 接口：`模型 gpt-5.6-sol 不支持 /v1/chat/completions 接口，请改用 /v1/responses`；`deepseek-v4.1-flash` 虽然两个接口都能应答，但与本路由统一走 Responses。`maxTokens` 上限来自中转站返回值约束与厂商目录。
 
 ## 安装
 
@@ -224,6 +225,7 @@ NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://<代理主机>:<端口> dsh web
 
 | 插件版本 | 适配的 dsh | 说明 |
 | --- | --- | --- |
+| 2.8.0 | 0.2.x | `deepseek-v4.1-flash` 回归目录（旧 `deepseek-v4-flash` 的后继）：这次在 `/v1/responses` 上可用，随路由协议声明，无需旧版 DeepSeek 思考协议 compat；全部档位已在中转站实测 |
 | 2.7.0 | 0.2.x | 模型目录整体更替：只声明中转站当前在目录中的 `gpt-6.2-sol`（`gpt-5.6-sol` / `gpt-6-astra` / `gpt-6.1-sol` 已全部下架），档位表对齐厂商目录（无 `minimal`），上下文按运营方要求声明为 400,000 |
 | 2.6.1 | 0.2.x | 改用 **Responses API**（`/v1/responses`）与 `codex_cli_rs` User-Agent，`off` 一律送 `none`。**2.6.0 在这条路由上无法调用任何模型，请直接升级** |
 | 2.6.0 | 0.2.x | 模型目录跟随中转站：`gpt-5.6-sol` 回归，`claude-opus-5-5` 与 `deepseek-v4-flash` 下架；容量与输入模态取自 models.dev。**协议仍是 chat completions，目录内模型均返回 400，已由 2.6.1 修复** |
@@ -249,7 +251,7 @@ npm run gen-route     # 等价于 node scripts/gen-route.mjs
 
 `test/route-parity.test.mjs` 会比对两者，改了一处而忘了重跑生成器会被测试拦下。
 
-克隆后即可跑：69 项中 65 项通过，4 项跳过——2 项活体测试在无 key 时跳过（空字符串等同于无 key，未配置的 GitHub Actions secret 正是以空串到达），另 2 项只在 `deepseek-v4-flash` 位于中转站目录中时才执行。CI（`.github/workflows/test.yml`）跑的就是这一条命令；仓库若配置了 `AGENTROUTER_API_KEY` secret，那 2 项活体测试也会真跑。
+克隆后即可跑：69 项中 65 项通过，4 项跳过——2 项活体测试在无 key 时跳过（空字符串等同于无 key，未配置的 GitHub Actions secret 正是以空串到达），另 2 项只在路由上有模型声明 DeepSeek 思考协议时才执行（当前目录的 `deepseek-v4.1-flash` 走 Responses 协议、无需该声明，所以平时跳过；它们守护的 compat 要求记录在测试内，一旦某个条目再次需要即自动生效）。CI（`.github/workflows/test.yml`）跑的就是这一条命令；仓库若配置了 `AGENTROUTER_API_KEY` secret，那 2 项活体测试也会真跑。
 
 **这两项活体测试会真的向中转站发请求，每次都在消耗额度。** 它们的 key 解析顺序是 `AGENTROUTER_API_KEY` 环境变量、然后 `$DSH_HOME/.credentials.yaml`，所以只要凭据文件里存了 key 就会跑——把 `DSH_HOME` 指到一个空目录即可让它们重新跳过：
 

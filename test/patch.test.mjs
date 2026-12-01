@@ -17,14 +17,19 @@ const providers = patch.find((row) => row.id === 'llm-pi-ai').config.providers
 const route = providers.agentrouter
 
 /**
- * `deepseek-v4-flash` leaves the catalog whenever the relay has no channel for
- * it, so the two tests below describe a model that is not always declared. They
- * skip while it is absent and start guarding again the moment it returns —
- * deleting them would lose the protocol requirements they record.
+ * The DeepSeek thinking-protocol requirements the removed `deepseek-v4-flash`
+ * needed under the chat-completions route. Its successor `deepseek-v4.1-flash`
+ * answers on /v1/responses and rides this route's protocol without any of that
+ * compat — the assertions below are therefore guarded against *reappearing*:
+ * if a future catalog entry carries them again, these tests start applying to
+ * it, because the reasons they record are properties of the relay's DeepSeek
+ * backends, not of one model id.
  */
-const deepseek = route.models.find((model) => model.id === 'deepseek-v4-flash')
+const deepseek = route.models.find((model) => model.compat?.thinkingFormat === 'deepseek')
 const deepseekSkip =
-  deepseek === undefined ? 'deepseek-v4-flash is not in the relay catalog right now' : false
+  deepseek === undefined
+    ? 'no model on this route declares the DeepSeek thinking protocol right now'
+    : false
 
 test('exactly one relay route is declared', () => {
   assert.deepEqual(Object.keys(providers), ['agentrouter'], 'a second route would double every model in the picker')
@@ -52,7 +57,7 @@ test('the plugin row is inserted so the fence and the switch actually load', () 
 
 test('every model declares the levels the catalog documents', () => {
   const ids = route.models.map((model) => model.id)
-  assert.deepEqual(ids, ['gpt-6.2-sol'])
+  assert.deepEqual(ids, ['gpt-6.2-sol', 'deepseek-v4.1-flash'])
 
   const wire = ['none', 'low', 'medium', 'high', 'xhigh', 'max']
   for (const model of route.models) {
@@ -117,20 +122,20 @@ test('no compat switch is declared that the route protocol refuses', () => {
   }
 })
 
-test('deepseek-v4-flash can actually stop thinking', { skip: deepseekSkip }, () => {
-  // Omitting `reasoning_effort` still returns reasoning content for this model,
-  // so an empty `off:` would render a switch that changes nothing. Only the
-  // relay's own `none` disables it.
+test('a DeepSeek-protocol model can actually stop thinking', { skip: deepseekSkip }, () => {
+  // Omitting `reasoning_effort` still returns reasoning content for these
+  // backends, so an empty `off:` would render a switch that changes nothing.
+  // Only the relay's own `none` disables it.
   assert.equal(deepseek.reasoningEfforts.off, 'none')
 })
 
-test('deepseek-v4-flash declares the DeepSeek thinking protocol explicitly', { skip: deepseekSkip }, () => {
-  // The relay serves this model from a DeepSeek-compatible thinking API under
-  // its own hostname, so pi-ai cannot infer the protocol from the URL and the
-  // route has to say it. Without the replay flag, assistant tool-call history
-  // goes out without `reasoning_content` and that upstream rejects the request
-  // — only once a tool call has happened, which is why it hides from fresh
-  // sessions.
+test('a DeepSeek-protocol model declares the DeepSeek thinking protocol explicitly', { skip: deepseekSkip }, () => {
+  // The relay serves these models from a DeepSeek-compatible thinking API
+  // under its own hostname, so pi-ai cannot infer the protocol from the URL
+  // the way it does for api.deepseek.com — the protocol has to be declared.
+  // Without the replay flag, assistant tool-call history goes out without
+  // `reasoning_content` and that upstream rejects the request — only once a
+  // tool call has happened, which is why it hides from fresh sessions.
   const compat = deepseek.compat
   assert.equal(compat?.thinkingFormat, 'deepseek')
   assert.equal(compat?.requiresReasoningContentOnAssistantMessages, true)

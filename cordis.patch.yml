@@ -107,6 +107,28 @@
               high: high
               xhigh: xhigh
               max: max
+          # Returned to the catalog on 2026-12 as `deepseek-v4.1-flash`, the
+          # successor of the removed `deepseek-v4-flash` — but unlike its
+          # predecessor it answers on /v1/responses too (all levels probed 200
+          # on the live relay), so it rides the route's Responses protocol and
+          # needs none of the DeepSeek thinking-protocol compat the old block
+          # carried: that block applied to a chat-completions route and this
+          # route no longer speaks it. Capacities come from models.dev
+          # (`deepseek/deepseek-v4.1-flash`: 1,000,000 context, 384,000
+          # output); its effort list is low / high / max plus the toggle, so
+          # the levels below restate those plus Off. `off: none` measured 0
+          # reasoning tokens on this id; omitting the field entirely also
+          # measured 0, so the explicit `none` is convention, not necessity
+          # here.
+          - id: deepseek-v4.1-flash
+            name: DeepSeek V4.1 Flash
+            contextWindow: 1000000
+            maxTokens: 384000
+            reasoningEfforts:
+              off: none
+              low: low
+              high: high
+              max: max
 
 # The endpoint switch and the User-Agent fence. Both are one plugin because both
 # are one rewrite of one outbound request, and splitting them would mean two
