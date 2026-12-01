@@ -143,7 +143,7 @@ test('Responses-shaped tool schemas are filled too', async () => {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: 'gpt-6.1-sol',
+        model: 'gpt-6.2-sol',
         input: [{ role: 'user', content: [{ type: 'input_text', text: 'ok' }] }],
         tools: [
           // The harness shape for a tool with no required parameters.
@@ -168,7 +168,7 @@ test('Responses-shaped tool schemas are filled too', async () => {
   assert.deepEqual(byName('write').parameters, { type: 'object', properties: { path: { type: 'string' } }, required: [] })
   assert.deepEqual(byName('edit').parameters, { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] })
   assert.equal(byName('sealed').parameters.required, undefined, 'a strict tool is left alone')
-  assert.equal(sent.model, 'gpt-6.1-sol', 'everything around the schemas is preserved')
+  assert.equal(sent.model, 'gpt-6.2-sol', 'everything around the schemas is preserved')
 })
 
 test('bodies that need no fill are not rebuilt', async () => {

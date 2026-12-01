@@ -50,11 +50,11 @@ test('the plugin row is inserted so the fence and the switch actually load', () 
   assert.deepEqual(insert, [{ id: 'llm-agentrouter', name: 'dsh-llm-agentrouter' }])
 })
 
-test('every model declares the levels the relay was probed with', () => {
+test('every model declares the levels the catalog documents', () => {
   const ids = route.models.map((model) => model.id)
-  assert.deepEqual(ids, ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.1-sol'])
+  assert.deepEqual(ids, ['gpt-6.2-sol'])
 
-  const wire = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+  const wire = ['none', 'low', 'medium', 'high', 'xhigh', 'max']
   for (const model of route.models) {
     const levels = Object.entries(model.reasoningEfforts)
     assert.ok(
@@ -62,10 +62,10 @@ test('every model declares the levels the relay was probed with', () => {
       `${model.id} must offer a thinking level`,
     )
     for (const [level, spelling] of levels) {
-      if (level === 'off' && spelling === null) continue
+      if (level === 'off') continue
       assert.ok(
         wire.includes(spelling),
-        `${model.id}.${level} sends "${spelling}", which the relay's enum does not accept`,
+        `${model.id}.${level} sends "${spelling}", which the catalog does not list`,
       )
     }
   }
@@ -74,8 +74,9 @@ test('every model declares the levels the relay was probed with', () => {
 test('every model in the catalog offers a working Off', () => {
   // Offering Off is not enough — it has to *do* something. On Responses a level
   // mapped to null sends no `reasoning` object at all and the relay lets the
-  // model think anyway (measured on gpt-5.6-sol: 25 reasoning tokens with the
-  // field omitted, 0 with an explicit `none`). So Off must carry a wire value.
+  // model think anyway (measured on the family's gpt-5.6-sol: 25 reasoning
+  // tokens with the field omitted, 0 with an explicit `none`). So Off must
+  // carry a wire value.
   for (const model of route.models) {
     assert.equal(
       model.reasoningEfforts?.off,

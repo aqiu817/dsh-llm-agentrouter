@@ -33,7 +33,7 @@
 # pi-ai's installed catalog describes most of these models, but under their
 # vendor providers (`anthropic`, `openai`) and other protocols — Opus via
 # anthropic-messages, the GPT models via openai-responses — and it can lag a
-# relay release behind (it has no `gpt-6.1-sol` yet). A hand-declared route
+# relay release behind (it has no `gpt-6.2-sol` yet). A hand-declared route
 # inherits nothing, so capacities, reasoning levels, and compat switches are
 # restated here, adjusted for Chat Completions.
 #
@@ -73,52 +73,32 @@
           supportsDeveloperRole: false
           supportsStrictMode: true
         models:
-          # The relay's catalog rotates with channel availability. At this
-          # writing /v1/models lists these three; `claude-opus-5-5` and
-          # `deepseek-v4-flash` answer 503 «no available channel for model …
-          # under group probation», so they are omitted rather than offered and
-          # broken. Restore them here when their channels return — the DeepSeek
-          # protocol block `deepseek-v4-flash` needs is in this file's history.
+          # The relay's catalog rotates with channel availability, and the
+          # rotation of 2026-11 was a full replacement: /v1/models now lists a
+          # single `gpt-6.2-sol` — `gpt-5.6-sol`, `gpt-6-astra`, and
+          # `gpt-6.1-sol` are gone outright, not merely 503 under probation.
           #
-          # Capacities and modalities come from models.dev, which lists all
-          # three at a 1,050,000 context window, 128,000 output, and text /
-          # image / PDF input. The harness offers only `text` and `image`, so
+          # Capacity and modality come from models.dev's `openai/gpt-6.2-sol`
+          # entry (1,050,000 context, 128,000 output, text / image / PDF
+          # input); the relay's own listing carries no metadata. The working
+          # context is set to 400,000 per the operator's call, well under the
+          # catalog ceiling. The harness offers only `text` and `image`, so
           # that is what `defaultInput` above declares.
           #
           # Every model spells Off as `none`, never an empty `off:`. A level
           # mapped to null sends no `reasoning` object at all, and the relay
-          # then lets the model think anyway — measured on gpt-5.6-sol: 25
-          # reasoning tokens with the field omitted, 0 with an explicit `none`.
-          # An empty `off:` would render a switch that does nothing.
-          - id: gpt-5.6-sol
-            name: GPT 5.6 Sol
-            contextWindow: 1050000
-            maxTokens: 128000
-            reasoningEfforts:
-              off: none
-              minimal: minimal
-              low: low
-              medium: medium
-              high: high
-              xhigh: xhigh
-              max: max
-          - id: gpt-6-astra
-            name: GPT 6 Astra
-            contextWindow: 1050000
-            maxTokens: 128000
-            reasoningEfforts:
-              off: none
-              minimal: minimal
-              low: low
-              medium: medium
-              high: high
-              xhigh: xhigh
-              max: max
-          # Its levels mirror the vendor catalog's `gpt-6-sol` entry, which is
-          # one release behind this id: `minimal` is not offered.
-          - id: gpt-6.1-sol
-            name: GPT 6.1 Sol
-            contextWindow: 1050000
+          # then lets the model think anyway — measured on the family's
+          # gpt-5.6-sol: 25 reasoning tokens with the field omitted, 0 with an
+          # explicit `none`. An empty `off:` would render a switch that does
+          # nothing.
+          #
+          # The level table is models.dev's `reasoning_options` verbatim: no
+          # `minimal`, and Off as `none`. The same family spelled Off `none`
+          # on the live relay before, so the precedent carries over; what has
+          # not been re-probed on this id is the 200-per-level sweep.
+          - id: gpt-6.2-sol
+            name: GPT 6.2 Sol
+            contextWindow: 400000
             maxTokens: 128000
             reasoningEfforts:
               off: none

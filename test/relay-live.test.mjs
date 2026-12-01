@@ -157,8 +157,8 @@ test('the declared route streams a turn from the relay', { skip }, async () => {
       api: openAIResponsesApi(),
       models: [
         {
-          id: 'gpt-5.6-sol',
-          name: 'GPT 5.6 Sol',
+          id: 'gpt-6.2-sol',
+          name: 'GPT 6.2 Sol',
           api: 'openai-responses',
           provider: 'agentrouter',
           baseUrl: RELAY_BASE_URL,
@@ -167,7 +167,7 @@ test('the declared route streams a turn from the relay', { skip }, async () => {
           // needs a cost block even when nothing consumes the number. The real
           // adapter materializes one from its catalog; this restates a zero.
           cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-          contextWindow: 1050000,
+          contextWindow: 400000,
           maxTokens: 128000,
           reasoning: true,
           thinkingLevelMap: { off: 'none', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
@@ -181,7 +181,7 @@ test('the declared route streams a turn from the relay', { skip }, async () => {
 
     const models = createModels()
     models.setProvider(provider)
-    const model = models.getModel('agentrouter', 'gpt-5.6-sol')
+    const model = models.getModel('agentrouter', 'gpt-6.2-sol')
 
     // The harness sends its attribution User-Agent on every request; the fence
     // is what turns it into the one the relay accepts.
@@ -229,7 +229,7 @@ test('without the fence the relay rejects the harness User-Agent', { skip: key =
       'content-type': 'application/json',
       'user-agent': HARNESS_UA,
     },
-    body: JSON.stringify({ model: 'gpt-5.6-sol', input: 'hi', max_output_tokens: 8 }),
+    body: JSON.stringify({ model: 'gpt-6.2-sol', input: 'hi', max_output_tokens: 8 }),
     signal: AbortSignal.timeout(30000),
   })
   assert.equal(res.status, 401, 'the relay is expected to reject an unfenced client')
